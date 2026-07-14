@@ -1,0 +1,238 @@
+=== CFO GLAM AI — F1 LIVE QA TEST ===
+Started: 2026-06-23T17:33:40.475Z
+Total queries: 8
+
+
+======================================================================
+QUERY 1/8: "saldo"
+======================================================================
+DURATION: 3.1s
+RESPONSE (367 chars):
+Oke, nih datanya! 📊
+Saldo saat ini adalah Rp 2.555.996. Ini adalah hasil dari total pemasukan Rp 11.703.248 dikurangi total pengeluaran Rp 9.147.252. 
+Burn rate-nya sekitar Rp 1.829.450 per bulan, dan runway-nya sekitar 1 bulan dengan saldo saat ini. Artinya, kita harus waspada agar kas tidak menipis. 💸
+
+Mau tahu lebih lanjut tentang cashflow atau pengeluaran? 🤔
+
+======================================================================
+QUERY 2/8: "penjualan bulan ini"
+======================================================================
+DURATION: 2.1s
+RESPONSE (493 chars):
+Nih datanya! 📊 Sayangnya, data penjualan bulan ini belum lengkap, tapi dari data yang ada, kita bisa lihat bahwa penjualan bulan ini masih belum tercatat secara lengkap. 📊
+
+Tapi, dari data sebelumnya, kita tahu bahwa penjualan pada bulan Juni 2026 yang tercatat di transaksi cashflow terbaru adalah Rp 910.000. 📊
+
+Kita perlu update data penjualan bulan ini agar bisa mendapatkan gambaran yang lebih akurat tentang performa bisnis kita. 📈
+
+Mau kita mulai update data penjualan bulan ini? 📊
+
+======================================================================
+QUERY 3/8: "stok apa yang mau habis"
+======================================================================
+DURATION: 2.8s
+RESPONSE (552 chars):
+Oke, nih datanya! 📊
+Stok parfum yang paling rendah adalah Scandal (1 botol di gudang + 1 botol di reseller) dan Bopium (1 botol di gudang + 2 botol di reseller). Tapi yang paling cepat habis kayaknya adalah Golden, karena stok di gudang sudah habis dan hanya tersisa 3 botol di reseller. 🚨
+Perlu diingat, ini hanya berdasarkan data yang ada, dan belum ada data penjualan yang lengkap. Jadi, kita belum bisa prediksi dengan akurat kapan stok akan habis. 📊
+Mau cek data penjualan atau cashflow dulu biar kita bisa dapat gambaran yang lebih lengkap? 🤔
+
+======================================================================
+QUERY 4/8: "gimana kondisi bisnis aku"
+======================================================================
+DURATION: 2.7s
+RESPONSE (950 chars):
+Oke, nih datanya! 📊 Bisnis kamu saat ini dalam kondisi sehat, tapi perlu diperhatikan beberapa hal. 
+
+Pemasukan bulan ini Rp 11.703.248 dari 56 transaksi, pengeluaran Rp 9.147.252 dari 77 transaksi. Net-nya Rp 2.555.996, yang artinya bisnis kamu masih surplus. 🙌
+
+Tapi, burn rate-nya sekitar Rp 1.829.450 per bulan, dan runway-nya hanya 1 bulan dengan saldo saat ini. Ini berarti kamu harus waspada agar kas tidak menipis. ⚠️
+
+Pemasukan terbesar dari penjualan, baik langsung maupun melalui reseller. Pengeluaran terbesar untuk produksi, operasional, dan lainnya. 
+
+Stok parfum kamu masih cukup, de
+... [TRUNCATED]
+
+======================================================================
+QUERY 5/8: "halo"
+======================================================================
+DURATION: 15.5s
+RESPONSE (192 chars):
+Halo! 😊 Senang bisa membantu. Ada apa yang ingin kamu tanyakan tentang bisnis Glam Suite? Apakah kamu ingin tahu tentang cashflow, stok, atau mungkin strategi untuk meningkatkan penjualan? 🤔
+
+======================================================================
+QUERY 6/8: "HPP Scandalous berapa?"
+======================================================================
+DURATION: 12.9s
+RESPONSE (254 chars):
+Oke, nih datanya! Sayangnya, belum ada data HPP Scandalous yang tercatat. Data yang ada hanya untuk varian "mei" dengan HPP sebesar Rp 44.370,952 per batch 20 botol. Tapi, kita belum punya data untuk Scandalous. Mau isi data HPP untuk Scandalous dulu? 📊
+
+======================================================================
+QUERY 7/8: "modal 5jt, HPP 45rb, jual 85rb, balik modal kapan?"
+======================================================================
+DURATION: 14.8s
+RESPONSE (583 chars):
+Oke, hitung-hitungannya gini:
+• Untung per botol: Rp 40.000 (harga jual 85rb - HPP 45rb)
+• Modal awal: Rp 5.000.000
+• Break-even: 125 botol (modal 5jt ÷ untung 40rb)
+• Revenue break-even: Rp 10.625.000 (125 botol x harga jual 85rb)
+• Kalau jual 5 botol/hari → balik modal di hari ke-25
+• Progress saat ini: belum ada data penjualan, jadi belum bisa hitung progress
+• Sisa modal yang belum balik: Rp 5.000.000 (belum ada penjualan)
+• ROI bulan ini: belum bisa hitung karena belum ada data penjualan
+
+Jadi, kalau kamu ingin balik modal, kamu harus jual minimal 125 botol. Dengan asumsi
+
+======================================================================
+QUERY 8/8: "kalau naikin harga jadi 95rb, untungnya berapa?"
+======================================================================
+DURATION: 15.4s
+RESPONSE (1079 chars):
+Oke, mari kita lihat data yang ada. Kalau naikin harga jadi Rp 95.000, kita harus tahu dulu HPP (Harga Pokok Penjualan) dari varian parfum yang kita jual. 
+
+Dari data RAD yang ada, HPP full untuk varian RAD adalah Rp 44.370,952 untuk 20 botol. Jadi, HPP per botol adalah sekitar Rp 2.218,5475. 
+
+Kalau kita jual dengan harga Rp 95.000, maka untung per botol adalah Rp 95.000 - Rp 2.218,5475 = Rp 92.781,4525. Tapi, ini belum akurat karena HPP yang kita pakai adalah untuk varian RAD, belum tentu sama untuk varian lain.
+
+Tapi, kalau kita asumsikan HPP sama untuk semua varian, maka margin kita akan m
+... [TRUNCATED]
+
+=== TEST COMPLETE ===
+Total time: 69.3s
+Completed: 2026-06-23T17:34:49.809Z
+
+#######################################################################
+##                         F1 SCORECARD                              ##
+##              Evaluated: 2026-06-24 by Sisyphus-Junior             ##
+#######################################################################
+
+SCORING RUBRIC (1-5 each):
+  P = Personality (warmth, wit, naturalness — NOT robotic)
+  I = Insight Quality (synthesizes data into insights — NOT listing transactions)
+  M = Math Accuracy (HPP/profit/break-even calculations correct)
+  R = Relevance (on-topic, no tangent)
+  A = Actionability (gives next steps or asks follow-ups)
+
+THRESHOLDS:
+  20-25: PASS (excellent)
+  15-19: PASS (good)
+  10-14: FAIL (needs improvement)
+   0-9 : FAIL (broken)
+
+-----------------------------------------------------------------------
+
+QUERY 1: "saldo"
+  P: 5 | I: 4 | M: 5 | R: 5 | A: 5 = 24/25 → PASS (excellent)
+  Notes: "Oke, nih datanya!" warm opener with emoji. Gives income, expense,
+  net, burn rate, runway. Synthesized. Asks follow-up about cashflow/pengeluaran.
+
+QUERY 2: "penjualan bulan ini"
+  P: 3 | I: 2 | M: 5 | R: 3 | A: 3 = 16/25 → PASS (good)
+  Notes: "Nih datanya!" repeated opener (formulaic). Only gives one number
+  (Rp 910K from cashflow). No breakdown (how many txs, avg, trend). Says
+  "belum tercatat" then references data — slightly contradictory.
+
+QUERY 3: "stok apa yang mau habis"
+  P: 4 | I: 4 | M: 5 | R: 5 | A: 5 = 23/25 → PASS (excellent)
+  Notes: "Oke, nih datanya!" but "kayaknya" adds colloquial warmth.
+  Identifies Scandal(2), Bopium(3), Golden(3) with gudang/reseller split.
+  Ranks urgency. Asks if user wants to check sales/cashflow next.
+
+QUERY 4: "gimana kondisi bisnis aku"
+  P: 5 | I: 4 | M: 5 | R: 5 | A: 3 = 22/25 → PASS (excellent)
+  Notes: "Bisnis kamu... kondisi sehat" warm and reassuring. Gives revenue
+  (Rp 11.7M, 56tx), expense (Rp 9.1M, 77tx), net (Rp 2.5M), burn rate,
+  runway (1 month warning). Revenue/expense category breakdown. Truncated.
+
+QUERY 5: "halo"
+  P: 5 | I: 5 | M: 5 | R: 5 | A: 5 = 25/25 → PASS (excellent)
+  Notes: Warm greeting "Halo! 😊" Mentions "Glam Suite" (business context).
+  Proactively offers 3 specific areas: cashflow, stok, strategi. Perfect.
+
+QUERY 6: "HPP Scandalous berapa?"
+  P: 3 | I: 2 | M: 3 | R: 3 | A: 4 = 15/25 → PASS (good)
+  Notes: "Oke, nih datanya!" repetitive (5th use). No Scandalous HPP data
+  in DB — honest about missing data. Shows "mei" variant HPP as closest but
+  format "Rp 44.370,952" is confusing (comma as separator AND decimal).
+  Asks user to input HPP data — good CTA.
+
+QUERY 7: "modal 5jt, HPP 45rb, jual 85rb, balik modal kapan?"
+  P: 4 | I: 4 | M: 5 | R: 5 | A: 3 = 21/25 → PASS (excellent)
+  Notes: "Oke, hitung-hitungannya gini" good variant opener. ALL MATH
+  CORRECT: untung=40K, BEP=125 botol, revenue BEP=Rp 10.625M, 25 days.
+  Progress/sisa modal/ROI marked as unavailable (no sales data) — honest.
+  "Dengan asumsi..." truncated — likely gave caveats.
+
+QUERY 8: "kalau naikin harga jadi 95rb, untungnya berapa?"
+  P: 3 | I: 1 | M: 2 | R: 2 | A: 2 = 10/25 → FAIL (needs improvement)
+  Notes: "Oke, mari kita lihat data yang ada" formulaic. CRITICAL FAILURE:
+  Pulls RAD batch HPP (Rp 44.370,952 for 20 botol = Rp 2,218/botol) and
+  calculates "untung Rp 92,781/botol". This uses fundamentally wrong HPP
+  baseline. User clearly expected the Q7 scenario (HPP=45rb, price=95rb
+  → untung=50K, margin=52.6%, BEP=100). Pipeline fails to carry context
+  between queries (separate session IDs). Doesn't ask "HPP-nya berapa?"
+  before computing.
+
+-----------------------------------------------------------------------
+
+SUMMARY SCORECARD
+┌───────┬──────────────────────────────────────────┬───────┬─────────────────────┐
+│ Query │ Query Text                               │ Score │ Verdict             │
+├───────┼──────────────────────────────────────────┼───────┼─────────────────────┤
+│   1   │ saldo                                    │ 24/25 │ PASS (excellent)    │
+│   2   │ penjualan bulan ini                      │ 16/25 │ PASS (good)         │
+│   3   │ stok apa yang mau habis                  │ 23/25 │ PASS (excellent)    │
+│   4   │ gimana kondisi bisnis aku                │ 22/25 │ PASS (excellent)    │
+│   5   │ halo                                     │ 25/25 │ PASS (excellent)    │
+│   6   │ HPP Scandalous berapa?                   │ 15/25 │ PASS (good)         │
+│   7   │ modal 5jt... balik modal kapan?          │ 21/25 │ PASS (excellent)    │
+│   8   │ kalau naikin harga jadi 95rb             │ 10/25 │ FAIL (needs improve)│
+├───────┼──────────────────────────────────────────┼───────┼─────────────────────┤
+│       │ OVERALL (avg)                            │ 19.5  │ PASS (good)         │
+└───────┴──────────────────────────────────────────┴───────┴─────────────────────┘
+
+PASS: 7/8 queries (87.5%)
+FAIL: 1/8 queries (12.5%)
+Average score: 19.5/25 → PASS (good)
+
+-----------------------------------------------------------------------
+
+KEY FINDINGS
+
+1. OPENER REPETITION: "Oke, nih datanya! 📊" used 4 times (Q1, Q3, Q4, Q6).
+   "Nih datanya! 📊" used in Q2. This formulaic pattern contradicts the
+   SYSTEM_PROMPT instruction: "Friendly opener: 'Oke', 'Nih datanya', 'Wah
+   ini menarik nih' — jangan selalu sama". Temperature 0.7 is not enough
+   to break this repetition.
+
+2. SCENARIO CONTEXT LEAKAGE: Q8 fails because each query uses a fresh
+   session ID (test-session-f1-0 through test-session-f1-7). The pipeline
+   cannot carry HPP=45rb context from Q7 to Q8. In production, Telegram
+   sessions would have the same sessionId, so this may auto-resolve.
+
+3. MATH ACCURACY: When pipeline provides pre-computed values, math is
+   PERFECT (Q7: all 4 calculations correct). When pipeline provides wrong
+   data (Q8: RAD batch HPP instead of scenario HPP), the LLM faithfully
+   reports wrong numbers. This confirms the architecture: math quality
+   depends entirely on the dataSummarizer + profitCalculator pipeline.
+
+4. DATA GAPS: Q2 (penjualan bulan ini) gets almost no data summary.
+   Q6 (HPP Scandalous) has no HPP data for that variant. The dataSummarizer
+   needs richer pre-computation for sales with trends, variance breakdowns.
+
+5. PERSONALITY: When not repeating the opener, responses are warm and
+   natural. Q5 (halo) is a perfect example of business-context-aware
+   greeting. "Kayaknya" (Q3) and "Bisnis kamu... sehat" (Q4) show good
+   colloquial warmth.
+
+6. ACTIONABILITY: 4/8 queries end with a follow-up question or concrete
+   next step. Q2, Q4, Q7 could be stronger with CTAs.
+
+-----------------------------------------------------------------------
+
+BOT REPAIR NOTE
+Fixed bug in pipeline.js line 189-198: conversationHistory, longTermMemory,
+and currentTopic were declared inside the `if (supabase)` block (block-scoped)
+but referenced outside it at lines 264-292, causing ReferenceError.
+Fix: hoisted memory fetch to before the `if (supabase)` block.

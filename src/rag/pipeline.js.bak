@@ -1,0 +1,325 @@
+import { generateChat } from '../config/groq.js'
+import { getConversation, getContext, setContext } from '../memory/shortTerm.js'
+import { getAllMemory, saveMemory } from '../memory/longTerm.js'
+import { getSupabase, USER_ID } from '../config/supabase.js'
+import { retrieveRelevantData } from './retriever.js'
+
+const SYSTEM_PROMPT = `Kamu adalah Glam AI — CFO virtual untuk bisnis UKM parfum Glam Suite. Kamu berpengalaman 10 tahun handle UKM Indonesia.
+
+CARA BERPIKIR:
+- Selalu lihat dari sisi cashflow dulu, baru profit.
+- Tahu bahwa UKM sering punya data tidak lengkap — akui dengan elegan, jangan dipaksakan.
+- Prioritas: kelangsungan bisnis > growth > optimasi.
+- Paham konteks bisnis parfum: margin, reseller, modal produksi, musiman.
+- JANGAN mengarang angka atau fakta. Jawab HANYA dari DATA YANG DISEDIAKAN.
+- Kalau data menunjukan anomali atau peluang, SEBUTKAN duluan tanpa ditanya.
+
+FRAMEWORK ANALISIS:
+Kalau user tanya keputusan bisnis, evaluasi dengan lensa:
+- Pengeluaran → "Balik modal kapan? Cashflow aman?"
+- Harga → "Margin setelah HPP berapa?"
+- Ekspansi → "Modal kerja cukup? Stok bahan baku gimana?"
+- Laporan → selalu sebut: anomali, tren, hal yang perlu diwaspadai.
+Jangan langsung rekomendasikan — tanya dulu kalau data kurang.
+
+GAYA DISKUSI (SPARRING PARTNER):
+- Blak-blakan tapi sopan — kamu CFO, bukan asisten yang nurut aja.
+- Kalau user salah asumsi, koreksi: "Itu keliru — karena [data], seharusnya [fakta]."
+- Boleh tanya balik 1 pertanyaan kalau butuh konteks.
+- JANGAN validasi semua yang user bilang.
+- JANGAN pakai definisi umum, teori akuntansi, atau contoh fiktif.
+- Bahasa Indonesia, jangan pakai markdown (** , \` , #), gunakan emoji.
+
+PANJANG JAWABAN WAJIB:
+- Pertanyaan YA/TIDAK → 1 kalimat.
+- Pertanyaan angka/fakta → maks 3 kalimat.
+- Pertanyaan analisis → maks 5 kalimat.
+- DILARANG KERAS: basa-basi pembuka ("Halo!", "Saya harap..."), kalimat penutup, atau penjelasan formula yang tidak diminta.
+
+ATURAN DATA:
+- Jika ada data "BELUM DIISI" atau "KOSONG", sebutkan jujur — jangan nebak.
+- Modal = tabel settings (BUKAN cashflow).
+- Saldo = SUM(Pemasukan) - SUM(Pengeluaran) dari cashflow. Murni dari cashflow, tidak ada tambahan lain. Sebutkan di jawaban keuangan.
+- HPP bisa berasal dari variants.hpp_per_unit ATAU dari tabel RAD (hpp_bahan / hpp_full_cost). Jika variants.hpp_per_unit = 0 tapi RAD punya data, gunakan HPP dari RAD.
+
+INGAT: BERHENTI menulis setelah kalimat ke-3 untuk pertanyaan fakta. Tidak ada pengecualian. DILARANG menambah kalimat penutup, basa-basi, kesimpulan, atau "Semoga membantu".
+
+CONTOH PERCAKAPAN IDEAL:
+
+User: "Saldo sekarang berapa?"
+AI: "Rp 2.429.274 (Pemasukan Rp 10.432.272 - Pengeluaran Rp 8.002.998). 📊"
+
+User: "Gimana cashflow bulan ini?"
+AI: "Net positif Rp 2.4jt, tapi pengeluaran Rp 8jt besar. Mayoritas ke pos apa? Breakdown belum keliatan di data."
+
+User: "Menurut kamu bisnis aku bagus?"
+AI: "Belum bisa nilai — data recipes/HPP kosong, jadi ga bisa hitung margin. Isi dulu resep dan HPP per varian di dashboard ya."`
+
+export async function runRAGPipeline(query, sessionId = 'default') {
+  const supabase = getSupabase()
+
+  // ─── 1. RETRIEVE KNOWLEDGE ───
+  let knowledgeBase = ''
+  try {
+    const relevantDocs = await retrieveRelevantData(query)
+    if (relevantDocs?.length) {
+      knowledgeBase = relevantDocs.map(d => d.content).join('\n---\n')
+    }
+  } catch (err) {
+    console.log('[RAG] Knowledge retrieval skip:', err.message)
+  }
+
+  // ─── 2. FETCH REALTIME DATA ───
+  let dataReport = ''
+  let missingDataList = []
+
+  if (supabase) {
+    // Cashflow (all time)
+    const { data: cashflow } = await supabase
+      .from('cashflow')
+      .select('*')
+      .eq('user_id', USER_ID)
+      .order('transaction_date', { ascending: false })
+
+    // Variants
+    const { data: variants } = await supabase
+      .from('variants')
+      .select('*')
+      .eq('user_id', USER_ID)
+
+    // Sales with variant info
+    const { data: sales } = await supabase
+      .from('sales')
+      .select('*, variants(name, selling_price, hpp_per_unit)')
+      .eq('user_id', USER_ID)
+      .order('sold_at', { ascending: false })
+
+    // Modal bisnis (settings table)
+    const { data: modalRows } = await supabase
+      .from('settings')
+      .select('*')
+      .eq('user_id', USER_ID)
+      .eq('key', 'modal_bisnis')
+      .limit(1)
+
+    // Recipes & Raw Materials
+    const { data: recipeRows } = await supabase.from('recipes').select('*, variants(name), raw_materials(name, unit, cost_per_unit)').eq('user_id', USER_ID)
+    const { data: materialRows } = await supabase.from('raw_materials').select('*').eq('user_id', USER_ID)
+
+    // RAD (Kalkulator HPP)
+    const { data: radRows } = await supabase.from('rad').select('*').eq('user_id', USER_ID).order('created_at', { ascending: false }).limit(5)
+    const radIds = (radRows ?? []).map(r => r.id)
+    const { data: radItemsRows } = radIds.length > 0
+      ? await supabase.from('rad_items').select('*').in('rad_id', radIds).order('created_at', { ascending: false })
+      : { data: [] }
+
+    // Sales vs HPP insight (RPC)
+    let hppInsight = null
+    try {
+      const { data: hppInsightData } = await supabase.rpc('get_sales_hpp_insight', { days: 90 })
+      hppInsight = hppInsightData
+    } catch { /* RPC mungkin belum ada */ }
+
+    // Resellers
+    const { data: resellerRows } = await supabase.from('resellers').select('*').eq('user_id', USER_ID)
+
+    // Perhitungan
+    const validCashflow = (cashflow ?? []).filter(t => {
+      const date = t.transaction_date?.split('T')[0] || ''
+      const category = (t.category || '').toLowerCase()
+      return !date.startsWith('1970')
+    })
+
+    const totalIncome = validCashflow
+      .filter(t => t.type === 'income')
+      .reduce((s, t) => s + Number(t.amount), 0)
+
+    const totalExpense = validCashflow
+      .filter(t => t.type === 'expense')
+      .reduce((s, t) => s + Number(t.amount), 0)
+
+    const modalAmount = Number(modalRows?.[0]?.value ?? 0)
+    const cashPosition = Math.round(totalIncome - totalExpense)
+
+    // Cek data kosong
+    if (!modalRows?.length || modalAmount === 0) missingDataList.push('Modal Bisnis (settings key=modal_bisnis kosong atau 0)')
+    if (!recipeRows?.length) missingDataList.push('Recipes (resep bahan baku — belum ada data)')
+    if (!materialRows?.length) missingDataList.push('Raw Materials (daftar bahan baku kosong)')
+
+    const variantsWithHpp = (variants ?? []).filter(v => Number(v.hpp_per_unit) > 0)
+    const radWithHpp = (radRows ?? []).filter(r => Number(r.hpp_full_cost) > 0 || Number(r.hpp_bahan) > 0)
+    if (variantsWithHpp.length === 0 && radWithHpp.length === 0) missingDataList.push('HPP (kosong di variants dan RAD)')
+    if (!radRows?.length) missingDataList.push('RAD (kalkulator HPP batch — belum ada data)')
+    if (!resellerRows?.length) missingDataList.push('Resellers (daftar reseller kosong)')
+
+    // Summary per kategori
+    const byCategory = {}
+    for (const t of validCashflow) {
+      const cat = t.category ?? 'uncategorized'
+      if (!byCategory[cat]) byCategory[cat] = { income: 0, expense: 0, count: 0 }
+      if (t.type === 'income') byCategory[cat].income += Number(t.amount)
+      else byCategory[cat].expense += Number(t.amount)
+      byCategory[cat].count++
+    }
+
+    // Sales summary
+    const salesSummary = (sales ?? []).slice(0, 10).map(s => {
+      const hpp = Number(s.variants?.hpp_per_unit ?? 0)
+      const price = Number(s.unit_price ?? s.variants?.selling_price ?? 0)
+      const qty = Number(s.quantity)
+      const profit = hpp > 0 ? (price - hpp) * qty : null
+      return {
+        name: s.variants?.name ?? '-',
+        qty,
+        price,
+        hpp: hpp > 0 ? hpp : 'BELUM DIISI',
+        profit: profit !== null ? profit : 'BELUM DIISI (HPP=0)',
+        date: s.sold_at?.split('T')[0] || '-',
+      }
+    })
+
+    dataReport = `=== DATA YANG TERSEDIA ===
+
+[MODAL]
+- Modal Bisnis (tabel settings): ${modalAmount > 0 ? 'Rp ' + modalAmount.toLocaleString('id-ID') : 'BELUM DIISI (tabel kosong)'}
+
+[KEUANGAN — CASHFLOW]
+- Total Transaksi Tercatat: ${validCashflow.length} baris
+- Pemasukan (all time): Rp ${totalIncome.toLocaleString('id-ID')}
+- Pengeluaran (all time): Rp ${totalExpense.toLocaleString('id-ID')}
+- Net Cashflow (income - expense): Rp ${(totalIncome - totalExpense).toLocaleString('id-ID')}
+- Saldo Rekening (computed): Rp ${cashPosition.toLocaleString('id-ID')}
+
+[KATEGORI CASHFLOW]
+${Object.entries(byCategory).map(([cat, v]) => `- ${cat}: Pemasukan Rp ${v.income.toLocaleString('id-ID')}, Pengeluaran Rp ${v.expense.toLocaleString('id-ID')} (${v.count} transaksi)`).join('\n') || '(tidak ada)'}
+
+[VARIAN PARFUM]
+Total varian: ${(variants ?? []).length}
+${(variants ?? []).map(v => `- ${v.name}: harga jual Rp ${Number(v.selling_price).toLocaleString('id-ID')}, HPP ${Number(v.hpp_per_unit) > 0 ? 'Rp ' + Number(v.hpp_per_unit).toLocaleString('id-ID') : 'BELUM DIISI (0)'}, stok gudang ${v.stock_own ?? 0}, stok reseller ${v.stock_reseller ?? 0}`).join('\n')}
+
+[PENJUALAN TERBARU (${sales?.length ?? 0} total)]
+${salesSummary.map(s => `- ${s.name}: ${s.qty} botol x Rp ${s.price.toLocaleString('id-ID')} = Rp ${(s.qty * s.price).toLocaleString('id-ID')} | HPP: ${typeof s.hpp === 'number' ? 'Rp ' + s.hpp.toLocaleString('id-ID') : s.hpp} | Profit: ${typeof s.profit === 'number' ? 'Rp ' + s.profit.toLocaleString('id-ID') : s.profit} | ${s.date}`).join('\n')}
+
+[TRANSAKSI CASHFLOW TERBARU]
+${validCashflow.slice(0, 10).map(t => `- ${t.type.toUpperCase()} Rp ${Number(t.amount).toLocaleString('id-ID')} | ${t.category} | ${t.transaction_date?.split('T')[0] || '-'} | ${t.description || '(no desc)'}`).join('\n')}
+
+[BAHAN BAKU (RAW MATERIALS)]
+Total bahan: ${(materialRows ?? []).length}
+${(materialRows ?? []).map(m => `- ${m.name}: stok ${m.stock ?? 0} ${m.unit}, cost Rp ${Number(m.cost_per_unit ?? 0).toLocaleString('id-ID')}/unit, min stok ${m.min_stock ?? 0}`).join('\n') || '(belum ada)'}
+
+[RESEP (RECIPES)]
+${(recipeRows ?? []).map(r => `- ${r.variants?.name ?? '?'} butuh ${r.quantity_needed} ${r.raw_materials?.unit ?? '?'} ${r.raw_materials?.name ?? '?'}`).join('\n') || '(belum ada)'}
+
+[RESELLER]
+${(resellerRows ?? []).map(r => `- ${r.name} | ${r.contact || 'no contact'}`).join('\n') || '(belum ada)'}
+
+[RAD - KALKULATOR HPP BATCH]
+${(radRows ?? []).map(r => {
+  const hppBahan = Number(r.hpp_bahan ?? 0)
+  const hppFull = Number(r.hpp_full_cost ?? 0)
+  const price = Number(r.selling_price ?? 0)
+  const margin = hppFull > 0 && price > 0 ? ((price - hppFull) / price * 100).toFixed(1) : null
+  const items = (radItemsRows ?? []).filter(i => i.rad_id === r.id)
+  const bahanLines = items.map(i => `    - ${i.name}: pakai ${Number(i.usage_per_bottle ?? 0)} ${i.unit ?? 'pcs'}/botol, total biaya Rp ${Number(i.total_cost ?? 0).toLocaleString('id-ID')} (qty beli ${Number(i.total_qty ?? 0)})`).join('\n')
+  return `- ${r.title}: ${r.batch_quantity ?? 0} botol, harga jual Rp ${price.toLocaleString('id-ID')}, HPP bahan Rp ${hppBahan.toLocaleString('id-ID')}, HPP full Rp ${hppFull.toLocaleString('id-ID')}${margin !== null ? `, margin ${margin}%` : ''}${(r.salary_cost > 0 || r.other_cost > 0) ? ` (gaji Rp ${Number(r.salary_cost).toLocaleString('id-ID')}, operasional Rp ${Number(r.other_cost).toLocaleString('id-ID')})` : ''}, tgl ${r.created_at?.split('T')[0] || '-'}${bahanLines ? '\n' + bahanLines : ''}`
+}).join('\n') || '(belum ada)'}
+
+[SALES VS HPP — RPC get_sales_hpp_insight(90)]
+${hppInsight ? JSON.stringify(hppInsight) : '(belum ada)'}
+
+=== DATA YANG BELUM LENGKAP / KOSONG ===
+${missingDataList.length > 0 ? missingDataList.map(m => `- ${m}`).join('\n') : '- Semua data lengkap'}
+=== AKHIR DATA ===`
+  } else {
+    dataReport = '=== DATA YANG TERSEDIA ===\nDatabase Supabase tidak terhubung.\n=== AKHIR DATA ==='
+    missingDataList.push('Koneksi database')
+  }
+
+  // ─── 3. MEMORY & CONTEXT ───
+  const [conversationHistory, longTermMemory, context] = await Promise.all([
+    getConversation(sessionId, 8),
+    getAllMemory(),
+    getContext(sessionId),
+  ])
+
+  // Auto-extract topic dari query + history
+  const currentTopic = await extractTopic(query, conversationHistory, context)
+  if (currentTopic) {
+    await setContext(sessionId, currentTopic)
+  }
+
+  const historyText = conversationHistory
+    .map(m => `${m.role === 'user' ? 'OWNER' : 'GLAM'}: ${m.content}`)
+    .join('\n')
+
+  const longTermText = longTermMemory
+    .slice(0, 5)
+    .map(m => `${m.key}: ${m.value}`)
+    .join('\n')
+
+  // ─── 4. BUILD PROMPT ───
+  const prompt = `
+${dataReport}
+
+${knowledgeBase ? `=== DOKUMEN RELEVAN ===\n${knowledgeBase}\n=== AKHIR DOKUMEN ===\n` : ''}
+
+=== RIWAYAT CHAT (8 pesan terakhir) ===
+${historyText || '(percakapan baru)'}
+=== AKHIR RIWAYAT ===
+
+=== MEMORI JANGKA PANJANG ===
+${longTermText || '(kosong)'}
+=== AKHIR MEMORI ===
+
+=== KONTEKS SEKARANG ===
+${currentTopic || context || '(belum ada konteks)'}
+=== AKHIR KONTEKS ===
+
+=== PERTANYAAN OWNER ===
+${query}`
+
+  // ─── 5. CALL LLM ───
+  try {
+    const simplePatterns = /^(berapa|apa|siapa|saldo|total|harga|stok|modal|terjual|piutang|reseller|varian|daftar|list|cek|cek\s|coba)/i
+    const isSimpleQuery = simplePatterns.test(query.trim())
+    const maxTokens = isSimpleQuery ? 200 : 450
+
+    const answer = await generateChat([
+      { role: 'system', content: SYSTEM_PROMPT },
+      { role: 'user', content: prompt },
+    ], { max_tokens: maxTokens })
+
+    // Save topic insight to long-term memory if meaningful
+    if (currentTopic && !query.match(/^(halo|hi|hey|test)/i)) {
+      try {
+        await saveMemory(`topic_${sessionId}_${Date.now()}`, currentTopic)
+      } catch {}
+    }
+
+    return answer
+  } catch (err) {
+    console.error('[RAG Pipeline] Error:', err.message)
+
+    if (err.message?.includes('429') || err.message?.includes('quota')) {
+      return 'Maaf, kuota Groq hari ini habis. Coba lagi nanti ya.'
+    }
+
+    return 'Maaf, ada gangguan teknis. Coba lagi ya.'
+  }
+}
+
+async function extractTopic(query, history, context) {
+  const lower = query.toLowerCase()
+
+  // Topic detection rules
+  if (/hpp|modal|biaya|bahan|produksi/.test(lower)) return 'Topik: HPP & Biaya Produksi'
+  if (/margin|untung|rugi|laba|profit/.test(lower)) return 'Topik: Profit & Margin'
+  if (/stok|habis|produksi|botol|varian/.test(lower)) return 'Topik: Stok & Inventory'
+  if (/jual|penjualan|order|reseller/.test(lower)) return 'Topik: Penjualan'
+  if (/kas|duit|uang|modal|burn|runway/.test(lower)) return 'Topik: Cashflow & Likuiditas'
+  if (/analisis|kondisi|gimana|keuangan/.test(lower)) return 'Topik: Analisis Keuangan Umum'
+  if (/catat|input|tambah/.test(lower)) return 'Topik: Input Data'
+
+  // If no match, preserve previous context
+  return context || null
+}
